@@ -7,8 +7,8 @@ github.com/TicketsBot-cloud/common v0.0.0-20250509064208-a2d357175463 h1:ZO2kw9l
 github.com/TicketsBot-cloud/common v0.0.0-20250509064208-a2d357175463/go.mod h1:PL5j/omFvU0NeyTKCESmOF+3GscaEuM0aqmI4yFcCFY=
 github.com/TicketsBot-cloud/database v0.0.0-20251018202538-7f9567e1aeab h1:J8loePxYfe0oSqwaW0Ub51ku2+/fPiekQxHBYwX5S5A=
 github.com/TicketsBot-cloud/database v0.0.0-20251018202538-7f9567e1aeab/go.mod h1:LPDEn9e5wccH7rq/pUlVcL3UhyLnnwdM2dhj0tp/ljo=
-github.com/TicketsBot-cloud/gdl v0.0.0-20261217221237-89153a3f0149 h1:j9EInw5owD6qnQPxfPpyc54MstdQiX48JUQphuzmqTI=
-github.com/TicketsBot-cloud/gdl v0.0.0-20261217221237-89153a3f0149/go.mod h1:CdwBR2egPtxUXjD2CgC9ZwfuB8dz9HPePM8nuG6dt7Y=
+github.com/TicketsBot-cloud/gdl v0.0.0-20261218210438-3c1e1709bab9 h1:DimzuOTbCk+SN9zrplkNCpO0T+ECS9+3CfRLmbINJ1M=
+github.com/TicketsBot-cloud/gdl v0.0.0-20261218210438-3c1e1709bab9/go.mod h1:CdwBR2egPtxUXjD2CgC9ZwfuB8dz9HPePM8nuG6dt7Y=
 github.com/TicketsBot-cloud/logarchiver v0.0.0-20250809082842-70aa389bcbdf h1:InP2ht90XOkLJKLjVrsCYPJunxlLkdsorikgNRk35bQ=
 github.com/TicketsBot-cloud/logarchiver v0.0.0-20250809082842-70aa389bcbdf/go.mod h1:pZqkzPNNTqnwKZvCT8kCaTHxrG7HJbxZV83S0p7mmzM=
 github.com/TicketsBot/common v0.0.0-20241117150316-ff54c97b45c1 h1:FqC1KGOsmB+ikvbmDkyNQU6bGUWyfYq8Ip9r4KxTveY=

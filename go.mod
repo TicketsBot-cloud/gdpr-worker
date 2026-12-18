@@ -13,7 +13,7 @@ go 1.24.0
 require (
 	github.com/TicketsBot-cloud/archiverclient v0.0.0-20251015181023-f0b66a074704
 	github.com/TicketsBot-cloud/database v0.0.0-20251018202538-7f9567e1aeab
-	github.com/TicketsBot-cloud/gdl v0.0.0-20261217221237-89153a3f0149
+	github.com/TicketsBot-cloud/gdl v0.0.0-20261218210438-3c1e1709bab9
 	github.com/TicketsBot-cloud/logarchiver v0.0.0-20250809082842-70aa389bcbdf
 	github.com/caarlos0/env/v10 v10.0.0
 	github.com/go-redis/redis/v8 v8.11.5
