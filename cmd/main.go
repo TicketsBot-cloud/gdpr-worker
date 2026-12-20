@@ -258,6 +258,7 @@ func main() {
 				}
 
 				callbackData := callback.ResultData{
+<<<<<<< HEAD
 					TranscriptsDeleted: result.TranscriptsDeleted,
 					MessagesDeleted:    result.MessagesDeleted,
 					Error:              result.Error,
@@ -303,6 +304,15 @@ func main() {
 						)
 					}
 					return
+=======
+					TranscriptsDeleted:    result.TranscriptsDeleted,
+					MessagesDeleted: result.MessagesDeleted,
+					Error:           result.Error,
+					RequestType:     req.Request.Type,
+					GuildIds:        req.Request.GuildIds,
+					TicketIds:       req.Request.TicketIds,
+					RequestId:       req.RequestID,
+>>>>>>> origin/main
 				}
 
 				callbackCtx, callbackCancel := context.WithTimeout(context.Background(), 30*time.Second)
