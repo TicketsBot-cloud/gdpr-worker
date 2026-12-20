@@ -2,11 +2,11 @@ module github.com/TicketsBot-cloud/gdpr-worker
 
 go 1.26.0
 
-replace github.com/TicketsBot-cloud/database => ../database
+// replace github.com/TicketsBot-cloud/database => ../database
 
-replace github.com/TicketsBot-cloud/common => ../common
+// replace github.com/TicketsBot-cloud/common => ../common
 
-replace github.com/TicketsBot-cloud/gdl => ../gdl
+// replace github.com/TicketsBot-cloud/gdl => ../gdl
 
 //replace github.com/TicketsBot-cloud/archiverclient => ../archiverclient
 
@@ -16,7 +16,7 @@ require (
 	github.com/TicketsBot-cloud/archiverclient v0.0.0-20261220104424-757158c45bdd
 	github.com/TicketsBot-cloud/common v0.0.0-20261220105012-20b1dfbcae00
 	github.com/TicketsBot-cloud/database v0.0.0-20261220104653-8759c7cd0f8f
-	github.com/TicketsBot-cloud/gdl v0.0.0-20261218210438-3c1e1709bab9
+	github.com/TicketsBot-cloud/gdl v0.0.0-20261220104359-fad3361d427c
 	github.com/TicketsBot-cloud/logarchiver v0.0.0-20261218214129-c3a59d7fbbc6
 	github.com/caarlos0/env/v10 v10.0.0
 	github.com/go-redis/redis/v8 v8.11.5

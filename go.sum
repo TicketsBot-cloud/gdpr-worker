@@ -3,6 +3,12 @@ github.com/Masterminds/semver/v3 v3.1.1/go.mod h1:VPu/7SZ7ePZ3QOrcuXROw5FAcLl4a0
 github.com/ReneKroon/ttlcache v1.6.0/go.mod h1:DG6nbhXKUQhrExfwwLuZUdH7UnRDDRA1IW+nBuCssvs=
 github.com/TicketsBot-cloud/archiverclient v0.0.0-20261220104424-757158c45bdd h1:wFFjEXK8UQSiXersbAzy+N5dTkPLjb/pmSZODN7tZYw=
 github.com/TicketsBot-cloud/archiverclient v0.0.0-20261220104424-757158c45bdd/go.mod h1:av00KaCyTclsspjHy12j5NKqc03eDdTbci81LeEbwj4=
+github.com/TicketsBot-cloud/common v0.0.0-20261220105012-20b1dfbcae00 h1:t+331VQcFMxB1d9Up0VwC2LdZCkPqBlXt6zG1lOhy/Y=
+github.com/TicketsBot-cloud/common v0.0.0-20261220105012-20b1dfbcae00/go.mod h1:adNTEf98SQTmbnFrGminLJ4vMGaUfwW4DNQQbVOb+20=
+github.com/TicketsBot-cloud/database v0.0.0-20261220104653-8759c7cd0f8f h1:1bAeX5tfDjCEsKYG+Pk+/ANkEzHgDPFOBRdYmiv3xI4=
+github.com/TicketsBot-cloud/database v0.0.0-20261220104653-8759c7cd0f8f/go.mod h1:WxAZv4kX7jW3WzKYOpHSgdNT5jSm75lIv21o89lVMxc=
+github.com/TicketsBot-cloud/gdl v0.0.0-20261220104359-fad3361d427c h1:pvmD6JV1A1WCJGDHdVwspo4lFf8Ec6Q7c0A12HAOjXk=
+github.com/TicketsBot-cloud/gdl v0.0.0-20261220104359-fad3361d427c/go.mod h1:CdwBR2egPtxUXjD2CgC9ZwfuB8dz9HPePM8nuG6dt7Y=
 github.com/TicketsBot-cloud/logarchiver v0.0.0-20261218214129-c3a59d7fbbc6 h1:dP1KeyByDgvAkrw52WvgTEB3FRv/0HP5Z5QEtlueSO0=
 github.com/TicketsBot-cloud/logarchiver v0.0.0-20261218214129-c3a59d7fbbc6/go.mod h1:i4h98WdDKNIuaVRsye9c4MqmlxU82S8P+HTfUSSFhN0=
 github.com/TicketsBot/common v0.0.0-20241117150316-ff54c97b45c1 h1:FqC1KGOsmB+ikvbmDkyNQU6bGUWyfYq8Ip9r4KxTveY=
