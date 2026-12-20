@@ -88,7 +88,7 @@ func TestExportWritesSelectedCategories(t *testing.T) {
 		w.Write([]byte(`{"id":"2","owner_id":"1"}`))
 	})
 
-	p := &Processor{logger: zap.NewNop(), db: blacklistQuerier{}, whitelabelToken: noWhitelabel}
+	p := &Processor{logger: zap.NewNop(), db: blacklistQuerier{}, whitelabelTokens: noWhitelabel}
 
 	for _, tc := range []struct {
 		build      func(context.Context, gdprrelay.GDPRRequest) (*exportJob, error)

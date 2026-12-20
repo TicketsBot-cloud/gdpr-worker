@@ -11,6 +11,7 @@ import (
 	"testing"
 
 	"github.com/TicketsBot-cloud/archiverclient"
+	"github.com/TicketsBot-cloud/common/encryption"
 	"github.com/TicketsBot-cloud/common/gdprrelay"
 	dbmodel "github.com/TicketsBot-cloud/database"
 	"github.com/TicketsBot-cloud/gdl/rest/ratelimit"
@@ -43,44 +44,48 @@ func fakeDiscord(t *testing.T, handler http.HandlerFunc) {
 	})
 }
 
-func noWhitelabel(context.Context, uint64) (string, error) { return "", nil }
+func noWhitelabel(context.Context, uint64) ([]string, error) { return nil, nil }
 
 func TestOwnershipUsesWhitelabelBot(t *testing.T) {
-	const whitelabelToken = "wl-token"
+	stale, live := "wl-stale", "wl-live"
 
 	tests := []struct {
 		name        string
-		token       string
+		tokens      []string
 		lookupErr   error
-		whitelabel  int
-		public      int
+		status      map[string]int // Keyed by token, or "public" for the public bot
 		owner       string
 		wantErr     string
 		wantRequest []string
 	}{
-		{name: "no whitelabel bot", public: 200, owner: "1", wantRequest: []string{"public"}},
-		{name: "whitelabel bot verifies owner", token: whitelabelToken, whitelabel: 200, owner: "1", wantRequest: []string{"whitelabel"}},
-		{name: "whitelabel bot sees another owner", token: whitelabelToken, whitelabel: 200, owner: "9", wantErr: "not the owner", wantRequest: []string{"whitelabel"}},
-		{name: "stale whitelabel row falls back to public", token: whitelabelToken, whitelabel: 403, public: 200, owner: "1", wantRequest: []string{"whitelabel", "public"}},
-		{name: "unknown guild to whitelabel falls back to public", token: whitelabelToken, whitelabel: 404, public: 200, owner: "1", wantRequest: []string{"whitelabel", "public"}},
-		{name: "revoked whitelabel token falls back to public", token: whitelabelToken, whitelabel: 401, public: 200, owner: "1", wantRequest: []string{"whitelabel", "public"}},
-		{name: "neither bot in server", token: whitelabelToken, whitelabel: 403, public: 403, wantErr: "the bot is not in server", wantRequest: []string{"whitelabel", "public"}},
-		{name: "whitelabel outage does not fall back", token: whitelabelToken, whitelabel: 500, wantErr: "could not be verified right now", wantRequest: []string{"whitelabel"}},
-		{name: "token lookup failure", lookupErr: errNoTokenKeyring, wantErr: "could not be verified right now"},
+		{name: "no whitelabel bot", status: map[string]int{"public": 200}, owner: "1", wantRequest: []string{"public"}},
+		{name: "whitelabel bot verifies owner", tokens: []string{live}, status: map[string]int{live: 200}, owner: "1", wantRequest: []string{live}},
+		{name: "whitelabel bot sees another owner", tokens: []string{live}, status: map[string]int{live: 200}, owner: "9", wantErr: "not the owner", wantRequest: []string{live}},
+		{name: "stale whitelabel row falls back to public", tokens: []string{stale}, status: map[string]int{stale: 403, "public": 200}, owner: "1", wantRequest: []string{stale, "public"}},
+		{name: "unknown guild to whitelabel falls back to public", tokens: []string{stale}, status: map[string]int{stale: 404, "public": 200}, owner: "1", wantRequest: []string{stale, "public"}},
+		{name: "revoked whitelabel token falls back to public", tokens: []string{stale}, status: map[string]int{stale: 401, "public": 200}, owner: "1", wantRequest: []string{stale, "public"}},
+		{name: "stale whitelabel row tries the next whitelabel bot", tokens: []string{stale, live}, status: map[string]int{stale: 403, live: 200}, owner: "1", wantRequest: []string{stale, live}},
+		{name: "neither bot in server", tokens: []string{stale}, status: map[string]int{stale: 403, "public": 403}, wantErr: "the bot is not in server", wantRequest: []string{stale, "public"}},
+		{name: "whitelabel outage falls back to public", tokens: []string{live}, status: map[string]int{live: 500, "public": 200}, owner: "1", wantRequest: []string{live, "public"}},
+		{name: "rate limited stale whitelabel bot tries the next whitelabel bot", tokens: []string{stale, live}, status: map[string]int{stale: 429, live: 200}, owner: "1", wantRequest: []string{stale, live}},
+		{name: "whitelabel outage without public bot is not blamed on the bot", tokens: []string{live}, status: map[string]int{live: 500, "public": 403}, wantErr: "could not be verified right now", wantRequest: []string{live, "public"}},
+		{name: "no keyring falls back to public", lookupErr: errNoTokenKeyring, status: map[string]int{"public": 200}, owner: "1", wantRequest: []string{"public"}},
+		{name: "unreadable token falls back to public", lookupErr: encryption.ErrUnknownKeyVersion, status: map[string]int{"public": 200}, owner: "1", wantRequest: []string{"public"}},
+		{name: "unreadable token next to a readable one", tokens: []string{live}, lookupErr: encryption.ErrUnknownKeyVersion, status: map[string]int{live: 200}, owner: "1", wantRequest: []string{live}},
+		{name: "unreadable token without public bot is not blamed on the bot", lookupErr: errNoTokenKeyring, status: map[string]int{"public": 403}, wantErr: "could not be verified right now", wantRequest: []string{"public"}},
 	}
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			var got []string
 			fakeDiscord(t, func(w http.ResponseWriter, r *http.Request) {
-				status := tt.public
-				who := "public"
-				if r.Header.Get("Authorization") == "Bot "+whitelabelToken {
-					status, who = tt.whitelabel, "whitelabel"
+				who := strings.TrimPrefix(r.Header.Get("Authorization"), "Bot ")
+				if !slices.Contains(tt.tokens, who) {
+					who = "public"
 				}
 				got = append(got, who)
 
-				if status != http.StatusOK {
+				if status := tt.status[who]; status != http.StatusOK {
 					w.WriteHeader(status)
 					w.Write([]byte(`{"message":"error","code":0}`))
 					return
@@ -91,8 +96,8 @@ func TestOwnershipUsesWhitelabelBot(t *testing.T) {
 			p := &Processor{
 				logger:      zap.NewNop(),
 				rateLimiter: ratelimit.NewRateLimiter(ratelimit.NewMemoryStore(), 0),
-				whitelabelToken: func(context.Context, uint64) (string, error) {
-					return tt.token, tt.lookupErr
+				whitelabelTokens: func(context.Context, uint64) ([]string, error) {
+					return tt.tokens, tt.lookupErr
 				},
 			}
 
@@ -119,7 +124,7 @@ func TestOwnershipErrorBlamesBotOnlyWhenMissing(t *testing.T) {
 		w.Write([]byte(`{"message":"error","code":0}`))
 	})
 
-	p := &Processor{logger: zap.NewNop(), rateLimiter: ratelimit.NewRateLimiter(ratelimit.NewMemoryStore(), 0), whitelabelToken: noWhitelabel}
+	p := &Processor{logger: zap.NewNop(), rateLimiter: ratelimit.NewRateLimiter(ratelimit.NewMemoryStore(), 0), whitelabelTokens: noWhitelabel}
 
 	for guildId, botMissing := range map[uint64]bool{403: true, 404: true, 500: false, 502: false} {
 		err := p.verifyGuildOwnership(context.Background(), guildId, 1)
@@ -173,7 +178,7 @@ func TestGuildExportRejectsNonOwner(t *testing.T) {
 		w.Write([]byte(`{"id":"2","owner_id":"9"}`))
 	})
 
-	p := &Processor{logger: zap.NewNop(), rateLimiter: ratelimit.NewRateLimiter(ratelimit.NewMemoryStore(), 0), whitelabelToken: noWhitelabel}
+	p := &Processor{logger: zap.NewNop(), rateLimiter: ratelimit.NewRateLimiter(ratelimit.NewMemoryStore(), 0), whitelabelTokens: noWhitelabel}
 
 	_, err := p.guildExportJob(context.Background(), gdprrelay.GDPRRequest{Type: gdprrelay.RequestTypeExportGuild, UserId: 1, ExportId: 7, GuildIds: []uint64{2}, Categories: []string{"settings"}})
 	if err == nil || !strings.Contains(err.Error(), "not the owner") {

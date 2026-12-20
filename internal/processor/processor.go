@@ -40,17 +40,17 @@ type Processor struct {
 	cachePool   *pgxpool.Pool
 	store       *minio.Client
 
-	whitelabelToken func(ctx context.Context, guildId uint64) (string, error)
+	whitelabelTokens func(ctx context.Context, guildId uint64) ([]string, error)
 }
 
 func New(logger *zap.Logger, cachePool *pgxpool.Pool, store *minio.Client, tokenKeyring *encryption.Keyring) *Processor {
 	return &Processor{
-		logger:          logger,
-		rateLimiter:     ratelimit.NewRateLimiter(ratelimit.NewMemoryStore(), 0),
-		db:              database.Pool,
-		cachePool:       cachePool,
-		store:           store,
-		whitelabelToken: whitelabelTokenLookup(tokenKeyring),
+		logger:           logger,
+		rateLimiter:      ratelimit.NewRateLimiter(ratelimit.NewMemoryStore(), 0),
+		db:               database.Pool,
+		cachePool:        cachePool,
+		store:            store,
+		whitelabelTokens: whitelabelTokenLookup(database.Pool, tokenKeyring),
 	}
 }
 
@@ -92,22 +92,41 @@ func isBotMissing(err error) bool {
 	return status == http.StatusForbidden || status == http.StatusNotFound
 }
 
-// A server may have only its whitelabel bot, so that bot is asked first. The public bot is the
-// fallback for a stale whitelabel_guilds row or a revoked whitelabel token.
+// A server may have only a whitelabel bot, so those are asked first. Any bot in the server gives the
+// same answer, so a failing one hands over to the next.
 func (p *Processor) fetchGuild(ctx context.Context, guildId uint64) (guild.Guild, error) {
-	token, err := p.whitelabelToken(ctx, guildId)
-	if err != nil {
-		return guild.Guild{}, err
+	tokens, whitelabelErr := p.whitelabelTokens(ctx, guildId)
+	if whitelabelErr != nil {
+		p.logger.Warn("Failed to read whitelabel bot tokens, falling back to the public bot",
+			zap.Uint64("guild_id", guildId),
+			zap.Error(whitelabelErr),
+		)
 	}
 
-	if token != "" {
+	for _, token := range tokens {
 		g, err := rest.GetGuild(ctx, token, nil, guildId)
-		if !isBotMissing(err) && restStatus(err) != http.StatusUnauthorized {
-			return g, err
+		if err == nil {
+			return g, nil
+		}
+		if isBotMissing(err) || restStatus(err) == http.StatusUnauthorized {
+			continue
+		}
+
+		p.logger.Warn("Whitelabel bot failed to fetch guild, trying the next bot",
+			zap.Uint64("guild_id", guildId),
+			zap.Error(err),
+		)
+		if whitelabelErr == nil {
+			whitelabelErr = err
 		}
 	}
 
-	return rest.GetGuild(ctx, config.Conf.Discord.Token, p.rateLimiter, guildId)
+	g, err := rest.GetGuild(ctx, config.Conf.Discord.Token, p.rateLimiter, guildId)
+	// A whitelabel bot we couldn't use may still be in the server, so "add the bot back" would mislead.
+	if whitelabelErr != nil && isBotMissing(err) {
+		return g, whitelabelErr
+	}
+	return g, err
 }
 
 func (p *Processor) verifyGuildOwnership(ctx context.Context, guildId, userId uint64) error {

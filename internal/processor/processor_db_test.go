@@ -2,17 +2,21 @@ package processor
 
 import (
 	"context"
+	"encoding/base64"
+	"errors"
 	"fmt"
 	"io"
 	"math/rand/v2"
 	"net/http"
 	"net/http/httptest"
 	"os"
+	"slices"
 	"strconv"
 	"sync"
 	"testing"
 
 	"github.com/TicketsBot-cloud/archiverclient"
+	"github.com/TicketsBot-cloud/common/encryption"
 	"github.com/TicketsBot-cloud/common/gdprrelay"
 	dbmodel "github.com/TicketsBot-cloud/database"
 	"github.com/TicketsBot-cloud/gdl/rest/ratelimit"
@@ -99,7 +103,7 @@ func TestAnonymizationFailsUnlessEveryTranscriptIsCleaned(t *testing.T) {
 		fmt.Fprintf(w, `{"id":"%d","owner_id":"%d"}`, guildId, userId)
 	})
 
-	p := &Processor{logger: zap.NewNop(), rateLimiter: ratelimit.NewRateLimiter(ratelimit.NewMemoryStore(), 0)}
+	p := &Processor{logger: zap.NewNop(), rateLimiter: ratelimit.NewRateLimiter(ratelimit.NewMemoryStore(), 0), whitelabelTokens: noWhitelabel}
 	all := gdprrelay.GDPRRequest{Type: gdprrelay.RequestTypeAllMessages, UserId: userId, GuildIds: []uint64{guildId}}
 
 	if res := p.Process(ctx, all); res.MessagesDeleted != 2 || res.Error != errAnonymizationFailed {
@@ -127,5 +131,67 @@ func TestAnonymizationFailsUnlessEveryTranscriptIsCleaned(t *testing.T) {
 	allTranscripts := gdprrelay.GDPRRequest{Type: gdprrelay.RequestTypeAllTranscripts, UserId: userId, GuildIds: []uint64{guildId}}
 	if res := p.Process(ctx, allTranscripts); res.TranscriptsDeleted != 2 || res.Error != errTranscriptDeletionFailed {
 		t.Errorf("one failed delete: got %d, %v; want 2, %v", res.TranscriptsDeleted, res.Error, errTranscriptDeletionFailed)
+	}
+}
+
+func TestWhitelabelTokenLookup(t *testing.T) {
+	dsn := os.Getenv("GDPR_TEST_DATABASE_URL")
+	if dsn == "" {
+		t.Skip("GDPR_TEST_DATABASE_URL is not set")
+	}
+
+	ctx := context.Background()
+	pool, err := pgxpool.Connect(ctx, dsn)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(pool.Close)
+	dbmodel.NewDatabase(pool).CreateTables(ctx, pool)
+
+	keyring, err := encryption.ParseKeyring("1:"+base64.StdEncoding.EncodeToString(make([]byte, 32)), "1")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	guildId, base := rand.Uint64N(1<<62)+1, rand.Uint64N(1<<61)+1
+	// The unreadable bot sorts first, so the lookup has to carry on past it to find the others.
+	unknownKeyBot, legacyBot, sealedBot, tokenlessBot := base+1, base+2, base+3, base+4
+	legacyToken, sealedToken := fmt.Sprintf("legacy-%d", base), fmt.Sprintf("sealed-%d", base)
+
+	addBot := func(botId uint64, legacy *string, sealed []byte, version *int16) {
+		if _, err := pool.Exec(ctx, `INSERT INTO whitelabel ("user_id", "bot_id", "public_key", "token", "token_ciphertext", "token_key_version") VALUES ($1, $1, 'key', $2, $3, $4)`, botId, legacy, sealed, version); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := pool.Exec(ctx, `INSERT INTO whitelabel_guilds ("bot_id", "guild_id") VALUES ($1, $2)`, botId, guildId); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	sealed, version, err := keyring.Seal(sealedBot, sealedToken)
+	if err != nil {
+		t.Fatal(err)
+	}
+	unknownVersion := int16(2)
+
+	// Inserted out of order, to show the result doesn't depend on insertion order.
+	addBot(unknownKeyBot, nil, sealed, &unknownVersion)
+	addBot(sealedBot, nil, sealed, &version)
+	addBot(tokenlessBot, nil, nil, nil)
+	addBot(legacyBot, &legacyToken, nil, nil)
+
+	tokens, err := whitelabelTokenLookup(pool, keyring)(ctx, guildId)
+	if want := []string{legacyToken, sealedToken}; !slices.Equal(tokens, want) {
+		t.Errorf("tokens %v, want %v", tokens, want)
+	}
+	if !errors.Is(err, encryption.ErrUnknownKeyVersion) {
+		t.Errorf("got %v, want the unknown key version reported", err)
+	}
+
+	if tokens, err := whitelabelTokenLookup(pool, nil)(ctx, guildId); tokens != nil || !errors.Is(err, errNoTokenKeyring) {
+		t.Errorf("no keyring: got %v, %v; want no tokens and %v", tokens, err, errNoTokenKeyring)
+	}
+
+	if tokens, err := whitelabelTokenLookup(pool, nil)(ctx, guildId+1); tokens != nil || err != nil {
+		t.Errorf("guild without whitelabel bot: got %v, %v; want nothing", tokens, err)
 	}
 }
