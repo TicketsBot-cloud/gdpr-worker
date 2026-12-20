@@ -9,8 +9,10 @@ import (
 	"strings"
 
 	"github.com/TicketsBot-cloud/archiverclient"
+	"github.com/TicketsBot-cloud/common/encryption"
 	"github.com/TicketsBot-cloud/common/gdprrelay"
 	dbmodel "github.com/TicketsBot-cloud/database"
+	"github.com/TicketsBot-cloud/gdl/objects/guild"
 	"github.com/TicketsBot-cloud/gdl/rest"
 	"github.com/TicketsBot-cloud/gdl/rest/ratelimit"
 	"github.com/TicketsBot-cloud/gdl/rest/request"
@@ -37,15 +39,18 @@ type Processor struct {
 	db          export.Querier
 	cachePool   *pgxpool.Pool
 	store       *minio.Client
+
+	whitelabelToken func(ctx context.Context, guildId uint64) (string, error)
 }
 
-func New(logger *zap.Logger, cachePool *pgxpool.Pool, store *minio.Client) *Processor {
+func New(logger *zap.Logger, cachePool *pgxpool.Pool, store *minio.Client, tokenKeyring *encryption.Keyring) *Processor {
 	return &Processor{
-		logger:      logger,
-		rateLimiter: ratelimit.NewRateLimiter(ratelimit.NewMemoryStore(), 0),
-		db:          database.Pool,
-		cachePool:   cachePool,
-		store:       store,
+		logger:          logger,
+		rateLimiter:     ratelimit.NewRateLimiter(ratelimit.NewMemoryStore(), 0),
+		db:              database.Pool,
+		cachePool:       cachePool,
+		store:           store,
+		whitelabelToken: whitelabelTokenLookup(tokenKeyring),
 	}
 }
 
@@ -74,10 +79,41 @@ func (p *Processor) Process(ctx context.Context, request gdprrelay.GDPRRequest) 
 	}
 }
 
+func restStatus(err error) int {
+	var restErr request.RestError
+	if errors.As(err, &restErr) {
+		return restErr.StatusCode
+	}
+	return 0
+}
+
+func isBotMissing(err error) bool {
+	status := restStatus(err)
+	return status == http.StatusForbidden || status == http.StatusNotFound
+}
+
+// A server may have only its whitelabel bot, so that bot is asked first. The public bot is the
+// fallback for a stale whitelabel_guilds row or a revoked whitelabel token.
+func (p *Processor) fetchGuild(ctx context.Context, guildId uint64) (guild.Guild, error) {
+	token, err := p.whitelabelToken(ctx, guildId)
+	if err != nil {
+		return guild.Guild{}, err
+	}
+
+	if token != "" {
+		g, err := rest.GetGuild(ctx, token, nil, guildId)
+		if !isBotMissing(err) && restStatus(err) != http.StatusUnauthorized {
+			return g, err
+		}
+	}
+
+	return rest.GetGuild(ctx, config.Conf.Discord.Token, p.rateLimiter, guildId)
+}
+
 func (p *Processor) verifyGuildOwnership(ctx context.Context, guildId, userId uint64) error {
 	scrambledUserId := utils.ScrambleUserId(userId)
 
-	guild, err := rest.GetGuild(ctx, config.Conf.Discord.Token, p.rateLimiter, guildId)
+	g, err := p.fetchGuild(ctx, guildId)
 	if err != nil {
 		p.logger.Error("Failed to fetch guild for ownership verification",
 			zap.String("scrambled_user_id", scrambledUserId),
@@ -85,18 +121,17 @@ func (p *Processor) verifyGuildOwnership(ctx context.Context, guildId, userId ui
 			zap.Error(err),
 		)
 
-		var restErr request.RestError
-		if errors.As(err, &restErr) && (restErr.StatusCode == http.StatusForbidden || restErr.StatusCode == http.StatusNotFound) {
+		if isBotMissing(err) {
 			return fmt.Errorf("the bot is not in server %d, so ownership could not be verified - add it back and try again", guildId)
 		}
 		return fmt.Errorf("ownership of server %d could not be verified right now, please try again later", guildId)
 	}
 
-	if guild.OwnerId != userId {
+	if g.OwnerId != userId {
 		p.logger.Warn("Ownership verification failed",
 			zap.String("scrambled_user_id", scrambledUserId),
 			zap.Uint64("guild_id", guildId),
-			zap.String("scrambled_actual_owner_id", utils.ScrambleUserId(guild.OwnerId)),
+			zap.String("scrambled_actual_owner_id", utils.ScrambleUserId(g.OwnerId)),
 		)
 		return fmt.Errorf("you are not the owner of this server (ID: %d)", guildId)
 	}

@@ -43,6 +43,74 @@ func fakeDiscord(t *testing.T, handler http.HandlerFunc) {
 	})
 }
 
+func noWhitelabel(context.Context, uint64) (string, error) { return "", nil }
+
+func TestOwnershipUsesWhitelabelBot(t *testing.T) {
+	const whitelabelToken = "wl-token"
+
+	tests := []struct {
+		name        string
+		token       string
+		lookupErr   error
+		whitelabel  int
+		public      int
+		owner       string
+		wantErr     string
+		wantRequest []string
+	}{
+		{name: "no whitelabel bot", public: 200, owner: "1", wantRequest: []string{"public"}},
+		{name: "whitelabel bot verifies owner", token: whitelabelToken, whitelabel: 200, owner: "1", wantRequest: []string{"whitelabel"}},
+		{name: "whitelabel bot sees another owner", token: whitelabelToken, whitelabel: 200, owner: "9", wantErr: "not the owner", wantRequest: []string{"whitelabel"}},
+		{name: "stale whitelabel row falls back to public", token: whitelabelToken, whitelabel: 403, public: 200, owner: "1", wantRequest: []string{"whitelabel", "public"}},
+		{name: "unknown guild to whitelabel falls back to public", token: whitelabelToken, whitelabel: 404, public: 200, owner: "1", wantRequest: []string{"whitelabel", "public"}},
+		{name: "revoked whitelabel token falls back to public", token: whitelabelToken, whitelabel: 401, public: 200, owner: "1", wantRequest: []string{"whitelabel", "public"}},
+		{name: "neither bot in server", token: whitelabelToken, whitelabel: 403, public: 403, wantErr: "the bot is not in server", wantRequest: []string{"whitelabel", "public"}},
+		{name: "whitelabel outage does not fall back", token: whitelabelToken, whitelabel: 500, wantErr: "could not be verified right now", wantRequest: []string{"whitelabel"}},
+		{name: "token lookup failure", lookupErr: errNoTokenKeyring, wantErr: "could not be verified right now"},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			var got []string
+			fakeDiscord(t, func(w http.ResponseWriter, r *http.Request) {
+				status := tt.public
+				who := "public"
+				if r.Header.Get("Authorization") == "Bot "+whitelabelToken {
+					status, who = tt.whitelabel, "whitelabel"
+				}
+				got = append(got, who)
+
+				if status != http.StatusOK {
+					w.WriteHeader(status)
+					w.Write([]byte(`{"message":"error","code":0}`))
+					return
+				}
+				w.Write([]byte(`{"id":"2","owner_id":"` + tt.owner + `"}`))
+			})
+
+			p := &Processor{
+				logger:      zap.NewNop(),
+				rateLimiter: ratelimit.NewRateLimiter(ratelimit.NewMemoryStore(), 0),
+				whitelabelToken: func(context.Context, uint64) (string, error) {
+					return tt.token, tt.lookupErr
+				},
+			}
+
+			err := p.verifyGuildOwnership(context.Background(), 2, 1)
+			switch {
+			case tt.wantErr == "" && err != nil:
+				t.Errorf("unexpected error: %v", err)
+			case tt.wantErr != "" && (err == nil || !strings.Contains(err.Error(), tt.wantErr)):
+				t.Errorf("got %v, want an error containing %q", err, tt.wantErr)
+			}
+
+			if !slices.Equal(got, tt.wantRequest) {
+				t.Errorf("requests %v, want %v", got, tt.wantRequest)
+			}
+		})
+	}
+}
+
 func TestOwnershipErrorBlamesBotOnlyWhenMissing(t *testing.T) {
 	// Each guild ID doubles as the HTTP status the fake Discord answers with.
 	fakeDiscord(t, func(w http.ResponseWriter, r *http.Request) {
@@ -51,7 +119,7 @@ func TestOwnershipErrorBlamesBotOnlyWhenMissing(t *testing.T) {
 		w.Write([]byte(`{"message":"error","code":0}`))
 	})
 
-	p := &Processor{logger: zap.NewNop(), rateLimiter: ratelimit.NewRateLimiter(ratelimit.NewMemoryStore(), 0)}
+	p := &Processor{logger: zap.NewNop(), rateLimiter: ratelimit.NewRateLimiter(ratelimit.NewMemoryStore(), 0), whitelabelToken: noWhitelabel}
 
 	for guildId, botMissing := range map[uint64]bool{403: true, 404: true, 500: false, 502: false} {
 		err := p.verifyGuildOwnership(context.Background(), guildId, 1)
@@ -105,7 +173,7 @@ func TestGuildExportRejectsNonOwner(t *testing.T) {
 		w.Write([]byte(`{"id":"2","owner_id":"9"}`))
 	})
 
-	p := &Processor{logger: zap.NewNop(), rateLimiter: ratelimit.NewRateLimiter(ratelimit.NewMemoryStore(), 0)}
+	p := &Processor{logger: zap.NewNop(), rateLimiter: ratelimit.NewRateLimiter(ratelimit.NewMemoryStore(), 0), whitelabelToken: noWhitelabel}
 
 	_, err := p.guildExportJob(context.Background(), gdprrelay.GDPRRequest{Type: gdprrelay.RequestTypeExportGuild, UserId: 1, ExportId: 7, GuildIds: []uint64{2}, Categories: []string{"settings"}})
 	if err == nil || !strings.Contains(err.Error(), "not the owner") {

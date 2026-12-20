@@ -47,6 +47,11 @@ type Config struct {
 		Threads  int    `env:"THREADS" envDefault:"5"`
 	} `envPrefix:"CACHE_"`
 
+	WhitelabelTokens struct {
+		Keys          string `env:"KEYS"`
+		ActiveVersion string `env:"ACTIVE_KEY_VERSION"`
+	} `envPrefix:"WHITELABEL_TOKEN_"`
+
 	Export struct {
 		Timeout     time.Duration `env:"TIMEOUT" envDefault:"30m"`
 		Concurrency int           `env:"CONCURRENCY" envDefault:"15"`
