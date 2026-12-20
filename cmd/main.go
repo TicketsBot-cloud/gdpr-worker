@@ -258,7 +258,6 @@ func main() {
 				}
 
 				callbackData := callback.ResultData{
-<<<<<<< HEAD
 					TranscriptsDeleted: result.TranscriptsDeleted,
 					MessagesDeleted:    result.MessagesDeleted,
 					Error:              result.Error,
@@ -267,6 +266,7 @@ func main() {
 					TicketIds:          req.Request.TicketIds,
 					ExportedFiles:      result.ExportedFiles,
 					ExportId:           req.Request.ExportId,
+					RequestId:          req.RequestID,
 				}
 
 				if result.Error == nil {
@@ -290,7 +290,7 @@ func main() {
 						Count: result.TranscriptsDeleted + result.MessagesDeleted,
 					}
 					if result.Error != nil {
-						notification.Error = result.Error.Error()
+						notification.Error = callbackData.ErrorText()
 					}
 
 					notifyCtx, notifyCancel := context.WithTimeout(context.Background(), 10*time.Second)
@@ -304,15 +304,6 @@ func main() {
 						)
 					}
 					return
-=======
-					TranscriptsDeleted:    result.TranscriptsDeleted,
-					MessagesDeleted: result.MessagesDeleted,
-					Error:           result.Error,
-					RequestType:     req.Request.Type,
-					GuildIds:        req.Request.GuildIds,
-					TicketIds:       req.Request.TicketIds,
-					RequestId:       req.RequestID,
->>>>>>> origin/main
 				}
 
 				callbackCtx, callbackCancel := context.WithTimeout(context.Background(), 30*time.Second)

@@ -25,9 +25,9 @@ type ResultData struct {
 	RequestType        gdprrelay.RequestType // Type of GDPR request that was processed
 	GuildIds           []uint64              // Guild IDs affected by this request
 	TicketIds          []int                 // Ticket IDs affected by this request
-<<<<<<< HEAD
 	ExportedFiles      int
 	ExportId           int64
+	RequestId          int // Shown to the user instead of Error
 }
 
 func (r ResultData) isExport() bool {
@@ -43,9 +43,11 @@ func (r ResultData) NotificationStatus() string {
 	default:
 		return gdprrelay.NotificationStatusCompleted
 	}
-=======
-	RequestId          int                   // Shown to the user instead of Error
->>>>>>> origin/main
+}
+
+// Error can name the DB host and user, so users only see the request ID it's logged under.
+func (r ResultData) ErrorText() string {
+	return fmt.Sprintf("internal error (reference %d)", r.RequestId)
 }
 
 type Callback struct {
@@ -167,23 +169,18 @@ func (c *Callback) buildResultMessage(locale *i18n.Locale, result ResultData, gu
 	}
 
 	if result.Error != nil {
-<<<<<<< HEAD
-		content += i18n.GetMessage(locale, i18n.GdprCompletedError, result.Error.Error())
+		content += i18n.GetMessage(locale, i18n.GdprCompletedError, result.ErrorText())
 	} else if result.isExport() {
 		if result.ExportedFiles == 0 {
 			content += i18n.GetMessage(locale, i18n.GdprCompletedExportNoData)
 		} else {
 			content += i18n.GetMessage(locale, i18n.GdprCompletedExportReady)
 		}
-=======
-		content = i18n.GetMessage(locale, i18n.GdprCompletedError, errorText(result))
->>>>>>> origin/main
 	}
 
 	return content
 }
 
-<<<<<<< HEAD
 func joinGuildDisplays(guildIds []uint64, guildNames map[uint64]string) string {
 	displays := make([]string, len(guildIds))
 	for i, guildId := range guildIds {
@@ -191,11 +188,6 @@ func joinGuildDisplays(guildIds []uint64, guildNames map[uint64]string) string {
 	}
 
 	return strings.Join(displays, "\n* ")
-=======
-// result.Error can name the DB host and user, so users only see the request ID it's logged under.
-func errorText(result ResultData) string {
-	return fmt.Sprintf("internal error (reference %d)", result.RequestId)
->>>>>>> origin/main
 }
 
 func (c *Callback) buildResultComponents(locale *i18n.Locale, result ResultData, guildNames map[uint64]string) []component.Component {
@@ -243,13 +235,8 @@ func (c *Callback) sendEphemeralFollowup(ctx context.Context, request gdprrelay.
 	}
 
 	if result.Error != nil {
-<<<<<<< HEAD
-		content = i18n.GetMessage(locale, i18n.GdprFollowupError, result.Error.Error())
+		content = i18n.GetMessage(locale, i18n.GdprFollowupError, result.ErrorText())
 	} else if nothingFound {
-=======
-		content = i18n.GetMessage(locale, i18n.GdprFollowupError, errorText(result))
-	} else if result.TranscriptsDeleted == 0 && result.MessagesDeleted == 0 {
->>>>>>> origin/main
 		content = i18n.GetMessage(locale, i18n.GdprFollowupNoData)
 	} else {
 		content = i18n.GetMessage(locale, i18n.GdprFollowupSuccess)

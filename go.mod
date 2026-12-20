@@ -8,16 +8,16 @@ replace github.com/TicketsBot-cloud/common => ../common
 
 replace github.com/TicketsBot-cloud/gdl => ../gdl
 
-replace github.com/TicketsBot-cloud/archiverclient => ../archiverclient
+//replace github.com/TicketsBot-cloud/archiverclient => ../archiverclient
 
 //replace github.com/TicketsBot-cloud/logarchiver => ../logarchiver
 
 require (
-	github.com/TicketsBot-cloud/archiverclient v0.0.0-20251015181023-f0b66a074704
-	github.com/TicketsBot-cloud/common v0.0.0-20260905165836-38e4090764a4
+	github.com/TicketsBot-cloud/archiverclient v0.0.0-20261220104424-757158c45bdd
+	github.com/TicketsBot-cloud/common v0.0.0-20261220105012-20b1dfbcae00
 	github.com/TicketsBot-cloud/database v0.0.0-20261220104653-8759c7cd0f8f
-	github.com/TicketsBot-cloud/gdl v0.0.0-20260612070331-a3947b410d3e
-	github.com/TicketsBot-cloud/logarchiver v0.0.0-20260909063657-e32e33f1289b
+	github.com/TicketsBot-cloud/gdl v0.0.0-20261218210438-3c1e1709bab9
+	github.com/TicketsBot-cloud/logarchiver v0.0.0-20261218214129-c3a59d7fbbc6
 	github.com/caarlos0/env/v10 v10.0.0
 	github.com/go-redis/redis/v8 v8.11.5
 	github.com/jackc/pgx/v4 v4.18.3
@@ -59,7 +59,6 @@ require (
 	github.com/pasztorpisti/qs v0.0.0-20171216220353-8d6c33ee906c // indirect
 	github.com/philhofer/fwd v1.2.0 // indirect
 	github.com/pkg/errors v0.9.1 // indirect
-	github.com/rogpeppe/go-internal v1.16.0 // indirect
 	github.com/rs/xid v1.6.0 // indirect
 	github.com/sirupsen/logrus v1.9.0 // indirect
 	github.com/tinylib/msgp v1.6.3 // indirect

@@ -1,8 +1,10 @@
 github.com/BurntSushi/toml v0.3.1/go.mod h1:xHWCNGjB5oqiDr8zfno3MHue2Ht5sIBksp03qcyfWMU=
 github.com/Masterminds/semver/v3 v3.1.1/go.mod h1:VPu/7SZ7ePZ3QOrcuXROw5FAcLl4a0cBrbBpGY/8hQs=
 github.com/ReneKroon/ttlcache v1.6.0/go.mod h1:DG6nbhXKUQhrExfwwLuZUdH7UnRDDRA1IW+nBuCssvs=
-github.com/TicketsBot-cloud/logarchiver v0.0.0-20260909063657-e32e33f1289b h1:XbZOnvTk3xGrWA+gHIGU97Eabpm7MV7PRqrypIG6SWI=
-github.com/TicketsBot-cloud/logarchiver v0.0.0-20260909063657-e32e33f1289b/go.mod h1:1pv+CJbf7yr1cBJVDILqLgE7iJJsoRC4zK3381a/8mM=
+github.com/TicketsBot-cloud/archiverclient v0.0.0-20261220104424-757158c45bdd h1:wFFjEXK8UQSiXersbAzy+N5dTkPLjb/pmSZODN7tZYw=
+github.com/TicketsBot-cloud/archiverclient v0.0.0-20261220104424-757158c45bdd/go.mod h1:av00KaCyTclsspjHy12j5NKqc03eDdTbci81LeEbwj4=
+github.com/TicketsBot-cloud/logarchiver v0.0.0-20261218214129-c3a59d7fbbc6 h1:dP1KeyByDgvAkrw52WvgTEB3FRv/0HP5Z5QEtlueSO0=
+github.com/TicketsBot-cloud/logarchiver v0.0.0-20261218214129-c3a59d7fbbc6/go.mod h1:i4h98WdDKNIuaVRsye9c4MqmlxU82S8P+HTfUSSFhN0=
 github.com/TicketsBot/common v0.0.0-20241117150316-ff54c97b45c1 h1:FqC1KGOsmB+ikvbmDkyNQU6bGUWyfYq8Ip9r4KxTveY=
 github.com/TicketsBot/common v0.0.0-20241117150316-ff54c97b45c1/go.mod h1:N7zwetwx8B3RK/ZajWwMroJSyv2ZJ+bIOZWv/z8DhaM=
 github.com/TicketsBot/ttlcache v1.6.1-0.20200405150101-acc18e37b261 h1:NHD5GB6cjlkpZFjC76Yli2S63/J2nhr8MuE6KlYJpQM=
