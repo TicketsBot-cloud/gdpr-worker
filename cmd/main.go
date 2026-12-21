@@ -10,6 +10,7 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/TicketsBot-cloud/common/encryption"
 	"github.com/TicketsBot-cloud/common/gdprrelay"
 	dbmodel "github.com/TicketsBot-cloud/database"
 	"github.com/TicketsBot-cloud/gdl/rest/request"
@@ -147,7 +148,19 @@ func main() {
 		return
 	}
 
-	proc := processor.New(logger.With(), cachePool, store)
+	var tokenKeyring *encryption.Keyring
+	if config.Conf.WhitelabelTokens.Keys != "" {
+		// ParseKeyring errors never contain key material.
+		tokenKeyring, err = encryption.ParseKeyring(config.Conf.WhitelabelTokens.Keys, config.Conf.WhitelabelTokens.ActiveVersion)
+		if err != nil {
+			logger.Fatal("Failed to parse whitelabel token keys", zap.Error(err))
+			return
+		}
+	} else {
+		logger.Warn("Whitelabel token keys not configured, ownership of servers using a whitelabel bot can't be verified")
+	}
+
+	proc := processor.New(logger.With(), cachePool, store, tokenKeyring)
 
 	callbackHandler := callback.New(
 		logger.With(),
