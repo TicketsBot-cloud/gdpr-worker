@@ -59,15 +59,15 @@ func TestAnonymizationFailsUnlessEveryTranscriptIsCleaned(t *testing.T) {
 			objects[key], _ = io.ReadAll(r.Body)
 		case failGet[key], r.Method == http.MethodDelete && failDelete[key]:
 			w.WriteHeader(http.StatusInternalServerError)
-			w.Write([]byte(`{"message":"client not found"}`))
+			_, _ = w.Write([]byte(`{"message":"client not found"}`))
 		case objects[key] == nil:
 			w.WriteHeader(http.StatusNotFound)
-			w.Write([]byte(`{"message":"ticket not found"}`))
+			_, _ = w.Write([]byte(`{"message":"ticket not found"}`))
 		case r.Method == http.MethodDelete:
 			delete(objects, key)
 			w.WriteHeader(http.StatusNoContent)
 		default:
-			w.Write(objects[key])
+			_, _ = w.Write(objects[key])
 		}
 	}))
 	t.Cleanup(srv.Close)
@@ -100,7 +100,7 @@ func TestAnonymizationFailsUnlessEveryTranscriptIsCleaned(t *testing.T) {
 	failGet[strconv.FormatUint(guildId, 10)+"/3"] = true
 
 	fakeDiscord(t, func(w http.ResponseWriter, r *http.Request) {
-		fmt.Fprintf(w, `{"id":"%d","owner_id":"%d"}`, guildId, userId)
+		_, _ = fmt.Fprintf(w, `{"id":"%d","owner_id":"%d"}`, guildId, userId)
 	})
 
 	p := &Processor{logger: zap.NewNop(), rateLimiter: ratelimit.NewRateLimiter(ratelimit.NewMemoryStore(), 0), whitelabelTokens: noWhitelabel}

@@ -87,10 +87,10 @@ func TestOwnershipUsesWhitelabelBot(t *testing.T) {
 
 				if status := tt.status[who]; status != http.StatusOK {
 					w.WriteHeader(status)
-					w.Write([]byte(`{"message":"error","code":0}`))
+					_, _ = w.Write([]byte(`{"message":"error","code":0}`))
 					return
 				}
-				w.Write([]byte(`{"id":"2","owner_id":"` + tt.owner + `"}`))
+				_, _ = w.Write([]byte(`{"id":"2","owner_id":"` + tt.owner + `"}`))
 			})
 
 			p := &Processor{
@@ -121,7 +121,7 @@ func TestOwnershipErrorBlamesBotOnlyWhenMissing(t *testing.T) {
 	fakeDiscord(t, func(w http.ResponseWriter, r *http.Request) {
 		status, _ := strconv.Atoi(path.Base(r.URL.Path))
 		w.WriteHeader(status)
-		w.Write([]byte(`{"message":"error","code":0}`))
+		_, _ = w.Write([]byte(`{"message":"error","code":0}`))
 	})
 
 	p := &Processor{logger: zap.NewNop(), rateLimiter: ratelimit.NewRateLimiter(ratelimit.NewMemoryStore(), 0), whitelabelTokens: noWhitelabel}
@@ -141,7 +141,7 @@ func TestTranscriptDeletionCountsOnlyRealDeletions(t *testing.T) {
 	statuses := map[string]int{"1": http.StatusNoContent, "2": http.StatusNotFound, "3": http.StatusInternalServerError}
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(statuses[r.URL.Query().Get("id")])
-		w.Write([]byte(`{"message":"client not found"}`))
+		_, _ = w.Write([]byte(`{"message":"client not found"}`))
 	}))
 	t.Cleanup(srv.Close)
 
@@ -175,7 +175,7 @@ func TestTranscriptDeletionCountsOnlyRealDeletions(t *testing.T) {
 
 func TestGuildExportRejectsNonOwner(t *testing.T) {
 	fakeDiscord(t, func(w http.ResponseWriter, r *http.Request) {
-		w.Write([]byte(`{"id":"2","owner_id":"9"}`))
+		_, _ = w.Write([]byte(`{"id":"2","owner_id":"9"}`))
 	})
 
 	p := &Processor{logger: zap.NewNop(), rateLimiter: ratelimit.NewRateLimiter(ratelimit.NewMemoryStore(), 0), whitelabelTokens: noWhitelabel}

@@ -74,7 +74,7 @@ func writeTestArchive(t *testing.T, p *Processor, job *exportJob) ([]string, exp
 			t.Fatal(err)
 		}
 		err = json.NewDecoder(rc).Decode(&manifest)
-		rc.Close()
+		_ = rc.Close()
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -85,7 +85,7 @@ func writeTestArchive(t *testing.T, p *Processor, job *exportJob) ([]string, exp
 
 func TestExportWritesSelectedCategories(t *testing.T) {
 	fakeDiscord(t, func(w http.ResponseWriter, _ *http.Request) {
-		w.Write([]byte(`{"id":"2","owner_id":"1"}`))
+		_, _ = w.Write([]byte(`{"id":"2","owner_id":"1"}`))
 	})
 
 	p := &Processor{logger: zap.NewNop(), db: blacklistQuerier{}, whitelabelTokens: noWhitelabel}

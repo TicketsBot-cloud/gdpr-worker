@@ -30,7 +30,7 @@ func testRedis(t *testing.T) *redis.Client {
 	reset()
 	t.Cleanup(func() {
 		reset()
-		client.Close()
+		_ = client.Close()
 	})
 
 	return client

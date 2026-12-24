@@ -20,24 +20,24 @@ type Querier interface {
 func WriteCategory(ctx context.Context, q Querier, w io.Writer, m *Manifest, key string, cat Category, arg, guildId uint64) error {
 	// bufio keeps the first write error and the final Flush returns it.
 	bw := bufio.NewWriter(w)
-	bw.WriteByte('{')
+	_ = bw.WriteByte('{')
 
 	for i, src := range cat.Sources {
 		if i > 0 {
-			bw.WriteByte(',')
+			_ = bw.WriteByte(',')
 		}
-		bw.WriteString(`"` + src.Name + `":[`)
+		_, _ = bw.WriteString(`"` + src.Name + `":[`)
 
 		records, err := writeRows(ctx, q, bw, src.Query, arg)
 		if err != nil {
 			return fmt.Errorf("failed to read %s: %w", src.Name, err)
 		}
 
-		bw.WriteByte(']')
+		_ = bw.WriteByte(']')
 		m.Add(key, guildId, src.Name, records)
 	}
 
-	bw.WriteByte('}')
+	_ = bw.WriteByte('}')
 
 	for _, withheld := range cat.Withheld {
 		m.Withhold(key, guildId, withheld.Name, withheld.Reason)
@@ -66,9 +66,9 @@ func writeRows(ctx context.Context, q Querier, w *bufio.Writer, query string, ar
 		}
 
 		if records > 0 {
-			w.WriteByte(',')
+			_ = w.WriteByte(',')
 		}
-		w.Write(row)
+		_, _ = w.Write(row)
 		records++
 	}
 

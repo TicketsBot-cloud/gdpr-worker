@@ -29,8 +29,8 @@ func TestExportResultComponents(t *testing.T) {
 		{ResultData{RequestType: gdprrelay.RequestTypeExportGuild, GuildIds: []uint64{1}, ExportedFiles: 2, ExportId: 7}, i18n.GetMessage(locale, i18n.GdprCompletedExportGuild, "1") + i18n.GetMessage(locale, i18n.GdprCompletedExportReady), true},
 		{ResultData{RequestType: gdprrelay.RequestTypeExportUser, ExportedFiles: 2, ExportId: 7}, i18n.GetMessage(locale, i18n.GdprCompletedExportUser) + i18n.GetMessage(locale, i18n.GdprCompletedExportReady), true},
 		{ResultData{RequestType: gdprrelay.RequestTypeExportGuild, GuildIds: []uint64{1}}, i18n.GetMessage(locale, i18n.GdprCompletedExportGuild, "1") + i18n.GetMessage(locale, i18n.GdprCompletedExportNoData), false},
-		{ResultData{RequestType: gdprrelay.RequestTypeExportGuild, GuildIds: []uint64{1}, ExportedFiles: 2, ExportId: 7, Error: errors.New("boom")}, i18n.GetMessage(locale, i18n.GdprCompletedExportGuild, "1") + i18n.GetMessage(locale, i18n.GdprCompletedError, "boom"), false},
-		{ResultData{RequestType: gdprrelay.RequestTypeAllTranscripts, GuildIds: []uint64{1}, TranscriptsDeleted: 5, Error: errors.New("boom")}, i18n.GetMessage(locale, i18n.GdprCompletedAllTranscripts, "1", 5) + i18n.GetMessage(locale, i18n.GdprCompletedError, "boom"), false},
+		{ResultData{RequestType: gdprrelay.RequestTypeExportGuild, GuildIds: []uint64{1}, ExportedFiles: 2, ExportId: 7, Error: errors.New("boom"), RequestId: 9}, i18n.GetMessage(locale, i18n.GdprCompletedExportGuild, "1") + i18n.GetMessage(locale, i18n.GdprCompletedError, "internal error (reference 9)"), false},
+		{ResultData{RequestType: gdprrelay.RequestTypeAllTranscripts, GuildIds: []uint64{1}, TranscriptsDeleted: 5, Error: errors.New("boom"), RequestId: 9}, i18n.GetMessage(locale, i18n.GdprCompletedAllTranscripts, "1", 5) + i18n.GetMessage(locale, i18n.GdprCompletedError, "internal error (reference 9)"), false},
 	} {
 		container := (&Callback{}).buildResultComponents(locale, tc.result, nil)[0].ComponentData.(component.Container)
 

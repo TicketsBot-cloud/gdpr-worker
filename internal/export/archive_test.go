@@ -115,7 +115,7 @@ func writeArchive(t *testing.T, q Querier, m *Manifest, files []categoryFile) ma
 		}
 
 		data, err := io.ReadAll(rc)
-		rc.Close()
+		_ = rc.Close()
 		if err != nil {
 			t.Fatal(err)
 		}
